@@ -57,7 +57,7 @@ env:
 jobs:
     build:
         name: Build RyukGram from Release
-        runs-on: macos-latest
+        runs-on: ubuntu-latest
         permissions:
             contents: read
 
@@ -79,14 +79,11 @@ jobs:
             - name: Checkout
               uses: actions/checkout@v7
 
-            - name: Install Dependencies
-              run: brew install dpkg
-
             - name: Install IPA tooling (cyan + ipapatch)
               run: |
-                pip install --force-reinstall https://github.com/asdfzxcvbn/pyzule-rw/archive/main.zip
                 mkdir -p "$HOME/.local/bin"
-                curl -fLo "$HOME/.local/bin/ipapatch" https://github.com/asdfzxcvbn/ipapatch/releases/download/v2.1.3/ipapatch.macos-arm64
+                PIPX_BIN_DIR="$HOME/.local/bin" pipx install --force https://github.com/asdfzxcvbn/pyzule-rw/archive/main.zip
+                curl -fLo "$HOME/.local/bin/ipapatch" https://github.com/asdfzxcvbn/ipapatch/releases/download/v2.1.3/ipapatch.linux-amd64
                 chmod +x "$HOME/.local/bin/ipapatch"
                 echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
@@ -193,8 +190,7 @@ jobs:
                 if [ -n "$PLIST" ]; then
                   STAGE="$(mktemp -d)"
                   unzip -qo -j packages/com.burbn.instagram.ipa "$PLIST" -d "$STAGE"
-                  IPA_VER="$(plutil -extract CFBundleShortVersionString raw -o - "$STAGE/Info.plist" 2>/dev/null || true)"
-                  [ -n "$IPA_VER" ] || IPA_VER="$(plutil -extract CFBundleVersion raw -o - "$STAGE/Info.plist" 2>/dev/null || true)"
+                  IPA_VER="$(python3 -c 'import plistlib, sys; d = plistlib.load(open(sys.argv[1], "rb")); print(d.get("CFBundleShortVersionString") or d.get("CFBundleVersion") or "")' "$STAGE/Info.plist" 2>/dev/null || true)"
                   rm -rf "$STAGE"
                 fi
                 if [ -n "$IPA_VER" ]; then
